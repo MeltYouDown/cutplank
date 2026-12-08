@@ -1,0 +1,279 @@
+#include <iostream>
+#include <cstring>
+#include <vector>
+
+using namespace std;
+
+const int MAX_LENTH = 3000, MAX_WIDTH = 1500;
+
+struct Point {
+    int x, y;
+
+    Point(int x, int y) {
+        this->x = x;
+        this->y = y;
+    }
+
+    Point() {}
+
+    int getX() const {
+        return x;
+    }
+
+    void setX(int x) {
+        Point::x = x;
+    }
+
+    int getY() const {
+        return y;
+    }
+
+    void setY(int y) {
+        Point::y = y;
+    }
+
+    void setPoint(int x, int y) {
+        this->setX(x);
+        this->setY(y);
+    }
+
+    void print() {
+        printf("(%d,%d)", getX(), getY());
+    }
+};
+
+struct Product {
+    int lenth, width, production_plan;
+    double profits;
+
+    int getLenth() const {
+        return lenth;
+    }
+
+    void setLenth(int lenth) {
+        Product::lenth = lenth;
+    }
+
+    int getWidth() const {
+        return width;
+    }
+
+    void setWidth(int width) {
+        Product::width = width;
+    }
+
+    int getProductionPlan() const {
+        return production_plan;
+    }
+
+    void setProductionPlan(int productionPlan) {
+        production_plan = productionPlan;
+    }
+
+    int getProfits() const {
+        return profits;
+    }
+
+    void setProfits(int profits) {
+        Product::profits = profits;
+    }
+
+    void setProduct(int lenth, int width) {
+        this->lenth = lenth;
+        this->width = width;
+    }
+
+    void setProduct(int lenth, int width, int production_plan, double profits) {
+        this->lenth = lenth;
+        this->width = width;
+        this->production_plan = production_plan;
+        this->profits = profits;
+    }
+
+};
+
+Product product[6];
+
+struct Rectangle {
+    Point a, b;
+
+    Rectangle() {
+    }
+
+    Rectangle(const Point &a, const Point &b) : a(a), b(b) {}
+
+    Rectangle(Point a, int x, int y) {
+        this->a = a;
+        this->b.setX(x);
+        this->b.setY(y);
+    }
+
+    void setRectangle(int x1, int y1, int x2, int y2) {
+        a.x = x1;
+        a.y = y1;
+        b.x = x2;
+        b.y = y2;
+    }
+
+    void setRectangle(Point a, Point b) {
+        this->a = a;
+        this->b = b;
+    }
+
+    void setRectangle(Point a, int x, int y) {
+        this->a = a;
+        this->b.setX(x);
+        this->b.setY(y);
+    }
+
+    void setRectangle(Point a, Product product, int dirction) {
+        this->a = a;
+        if (dirction%4>=1) {
+            int i=1,j=1;
+            if(dirction==4||dirction==5)i=-1;
+            if(dirction>=5)j=-1;
+            this->b.setX(a.getX() + i*product.getLenth());
+            this->b.setY(a.getY() + j*product.getWidth());
+        } else {
+            int i=1,j=1;
+            if (dirction==3||dirction==6)j=-1;
+            if(dirction>=5)i=-1;
+            this->b.setX(a.getX() + j*product.getWidth());
+            this->b.setY(a.getY() + i*product.getLenth());
+        }
+    }
+
+    const Point &getA() const {
+        return a;
+    }
+
+    void setA(const Point &a) {
+        Rectangle::a = a;
+    }
+
+    const Point &getB() const {
+        return b;
+    }
+
+    void setB(const Point &b) {
+        Rectangle::b = b;
+    }
+
+    void print() {
+        printf("Rectangle\n");
+        a.print();
+        b.print();
+        printf("\n");
+    }
+};
+
+vector<Rectangle> visit;
+vector<Rectangle> possible_solution;
+
+void print_solution();
+
+bool check_inside(Point point) {
+    return (0 <= point.getX() && point.getX() <= MAX_LENTH &&
+            0 <= point.getY() && point.getY() <= MAX_WIDTH);
+
+}
+
+bool check_inside(Rectangle rectangle) {
+    return (check_inside(rectangle.getA()) && check_inside(rectangle.getB()));
+}
+
+int max(int a, int b) {
+    return a > b ? a : b;
+}
+
+int min(int a, int b) {
+    return a < b ? a : b;
+}
+
+bool is_intersect(Rectangle a, Rectangle b) {
+    if (max(a.getA().getX(), b.getA().getX()) <= min(a.getB().getX(), b.getB().getX()) &&
+        max(a.getB().getY(), b.getB().getY() <= min(a.getB().getY(), b.getB().getY())))
+        return 1;
+    else return 0;
+}
+
+inline void init() {
+    product[0].setProduct(3000, 1500);
+    product[1].setProduct(373, 201, 774, 19.9);
+    product[2].setProduct(477, 282, 2153, 23.0);
+    product[3].setProduct(406, 229, 1623, 21.0);
+    product[4].setProduct(311, 225, 1614, 16.0);
+}
+
+bool in(vector<Rectangle> array, Rectangle value) {
+//    vector<Rectangle>::iterator s=find(array.begin(),array.end(),value);//第一个参数是array的起始地址，第二个参数是array的结束地址，第三个参数是需要查找的值
+    vector<Rectangle>::iterator it;//声明一个迭代器，来访问vector容器，作用：遍历或者指向vector容器的元素
+    for (it = array.begin(); it != array.end(); it++) {
+        if (is_intersect(*it, value))
+            return true;
+    }
+    return false;
+}
+
+void print_vector(vector<Rectangle> vec) {
+    vector<Rectangle>::iterator it;//声明迭代器
+    for (it = vec.begin(); it != vec.end(); ++it) {//遍历v2,赋值给v1
+        it->print();
+    }
+}
+
+void dfs(int cur, Point nowPoint) {//当前摆放的长方形个数 当前希望摆放长方形的点的
+    if (cur > 61)return;
+    static int max_cur = 0;
+    if (cur > max_cur) {
+        max_cur = cur;
+        possible_solution.clear();
+        visit.assign(possible_solution.begin(), possible_solution.end());//将v2赋值给v1
+    }
+    if (!check_inside(nowPoint))return;
+    printf("cur=%d ", cur);
+    nowPoint.print();
+    printf("\n");
+//    printf("visit.empty=%d\n",visit.empty());
+//    print_vector(visit);
+//    printf("\n");
+    Rectangle rectangle;
+    for (int i = 1; i <= 1; ++i) {//遍历不同的产品
+        for (int j = 1; j <= 8; ++j) {//遍历不同的方向
+            rectangle.setRectangle(nowPoint, product[i], j);//生成可能的长方形
+            if (!check_inside(rectangle))continue;//出界剪枝
+            rectangle.print();
+            if (in(visit, rectangle)) {//如果此长方形与现有长方形相交
+                printf("insertion\n");
+                return;
+            } else {
+//                printf("push\n");
+                visit.push_back(rectangle);//标记此长方形
+//                printf("visit.empty=%d\n",visit.empty());
+//                print_vector(visit);
+                Point nextPoint(rectangle.getB().getX(), rectangle.getA().getY());
+                dfs(cur + 1, nextPoint);
+                nextPoint.setPoint(rectangle.getA().getX(), rectangle.getB().getY());
+                dfs(cur + 1, nextPoint);
+                printf("back_track----------------------\n");
+                //visit.pop_back();//回溯一步
+            }
+        }
+    }
+}
+
+void print_solution() {
+    vector<Rectangle>::iterator it;//声明迭代器
+    for (it = possible_solution.begin(); it != possible_solution.end(); ++it) {
+        it->print();
+    }
+}
+
+int main() {
+    init();
+    Point start(0, 0);
+    dfs(1, start);
+    printf("-------------------------\n");
+    print_solution();
+}
+
